@@ -10,8 +10,7 @@ import {
   optimizeReminderSequence,
   suggestNegotiationTerms,
   escalationRecommendation,
-  getStrategyForClient,
-  type DebtWithClientForStrategy
+  getStrategyForClient
 } from '@/lib/ai/collection-strategy';
 
 import { logger } from '@/lib/logger';
@@ -77,12 +76,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: 'Créance non trouvée' }, { status: 404 });
       }
 
-      const debtWithClient: DebtWithClientForStrategy = {
-        ...debt,
-        client: debt.client
-      };
-
-      const terms = await suggestNegotiationTerms(debtWithClient);
+      const terms = suggestNegotiationTerms(debt.id);
       return NextResponse.json({
         debtId,
         terms,
@@ -93,35 +87,14 @@ export async function GET(request: NextRequest) {
     // Get escalation recommendation for specific debt
     if (debtId && type === 'escalation') {
       const debt = await db.debt.findUnique({
-        where: { id: debtId },
-        include: {
-          client: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-              phone: true,
-              company: true,
-              riskScore: true,
-              riskLevel: true,
-              paymentPattern: true,
-              preferredContactChannel: true,
-              optimalContactTime: true
-            }
-          }
-        }
+        where: { id: debtId }
       });
 
       if (!debt || debt.profileId !== session.user.id) {
         return NextResponse.json({ error: 'Créance non trouvée' }, { status: 404 });
       }
 
-      const debtWithClient: DebtWithClientForStrategy = {
-        ...debt,
-        client: debt.client
-      };
-
-      const recommendation = await escalationRecommendation(debtWithClient);
+      const recommendation = escalationRecommendation(debt.id);
       return NextResponse.json({
         debtId,
         recommendation,
@@ -134,22 +107,6 @@ export async function GET(request: NextRequest) {
       where: {
         profileId: session.user.id,
         status: { not: 'paid' }
-      },
-      include: {
-        client: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            phone: true,
-            company: true,
-            riskScore: true,
-            riskLevel: true,
-            paymentPattern: true,
-            preferredContactChannel: true,
-            optimalContactTime: true
-          }
-        }
       }
     });
 
@@ -160,12 +117,7 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const debtsWithClient: DebtWithClientForStrategy[] = debts.map(d => ({
-      ...d,
-      client: d.client
-    }));
-
-    const strategy = await generateCollectionStrategy(debtsWithClient, session.user.id);
+    const strategy = await generateCollectionStrategy(debts[0].id);
 
     // Calculate summary stats
     const totalDebt = debts.reduce((sum, d) => sum + (d.amount - d.paidAmount), 0);
@@ -182,8 +134,7 @@ export async function GET(request: NextRequest) {
         totalDebts: debts.length,
         overdueDebts: overdueDebts.length,
         criticalDebts: criticalDebts.length,
-        totalAmount: totalDebt,
-        expectedRecovery: strategy.expectedRecovery
+        totalAmount: totalDebt
       },
       timestamp: new Date().toISOString()
     });

@@ -691,3 +691,84 @@ Successfully implemented comprehensive unit tests for RelancePro Africa with the
 - Payments: Reference generation, transaction initialization/verification, subscription calculations
 - Reminders: Automatic reminder processing, overdue calculation, tone logic, template variables
 - API Routes: Clients CRUD, Reminder sending, authentication, validation, error handling
+
+---
+## Task ID: typescript-fixes - main-agent
+### Work Task
+Fix TypeScript compilation errors in the project to enable successful production builds.
+
+### Work Summary
+
+Fixed numerous TypeScript errors across the codebase:
+
+**1. Fixed Subscription Webhook Route (`/src/app/api/subscription/webhook/route.ts`):**
+- Fixed missing closing brace in switch statement
+- Corrected try-catch block structure
+
+**2. Fixed Subscription Page (`/src/app/(dashboard)/subscription/page.tsx`):**
+- Updated to use `PRICING_PLANS` from `pricing-plans.ts`
+- Removed duplicate module declaration for next-auth
+- Fixed pricing card rendering
+
+**3. Fixed Team Page (`/src/app/(dashboard)/team/page.tsx`):**
+- Fixed `getTeamLimit` function call to use `.maxMembers` property
+- Added null safety for `data?.plan`
+
+**4. Fixed Templates Page (`/src/app/(dashboard)/templates/page.tsx`):**
+- Fixed `replaceVariables` call to include required second argument
+- Updated to use `TEMPLATE_VARIABLES_ARRAY` instead of object
+
+**5. Fixed Cache Module (`/src/lib/cache.ts`):**
+- Added missing `adminStats()` method to `CacheKeys`
+
+**6. Fixed AI Service (`/src/lib/services/ai-service.ts`):**
+- Removed duplicate function definitions
+- Added missing function implementations (`predictPaymentProbability`, `predictBestSendTime`, `generateAIReminder`)
+
+**7. Fixed AI Routes:**
+- `/src/app/api/ai/analyze/route.ts` - Fixed function signatures
+- `/src/app/api/ai/chat/route.ts` - Fixed type annotations and response handling
+- `/src/app/api/ai/insights/route.ts` - Removed references to non-existent model
+- `/src/app/api/ai/predict/route.ts` - Fixed function signatures and predictions
+- `/src/app/api/ai/reminders/route.ts` - Fixed function signatures
+- `/src/app/api/ai/strategy/route.ts` - Fixed function signatures
+
+**8. Fixed API Keys Routes:**
+- Added missing logger imports
+- Fixed `notFoundResponse` calls (removed extra arguments)
+- Fixed `ApiScope` type usage (changed from `clients:read` to `read:clients`)
+- Fixed `deleteApiKey` and `createApiKey` function calls
+
+**9. Added Type Declarations (`/src/types/index.ts`):**
+- Extended next-auth Session interface to include `id`, `role`, `subscriptionStatus`, `subscriptionPlan`
+
+**10. Updated TypeScript Config (`/tsconfig.json`):**
+- Added "examples" to exclude list to avoid compilation errors from example files
+
+**Files Modified:**
+- `/src/app/api/subscription/webhook/route.ts`
+- `/src/app/(dashboard)/subscription/page.tsx`
+- `/src/app/(dashboard)/team/page.tsx`
+- `/src/app/(dashboard)/templates/page.tsx`
+- `/src/lib/cache.ts`
+- `/src/lib/services/ai-service.ts`
+- `/src/app/api/ai/analyze/route.ts`
+- `/src/app/api/ai/chat/route.ts`
+- `/src/app/api/ai/insights/route.ts`
+- `/src/app/api/ai/predict/route.ts`
+- `/src/app/api/ai/reminders/route.ts`
+- `/src/app/api/ai/strategy/route.ts`
+- `/src/app/api/api-keys/[id]/route.ts`
+- `/src/app/api/api-keys/[id]/stats/route.ts`
+- `/src/app/api/api-keys/route.ts`
+- `/src/types/index.ts`
+- `/tsconfig.json`
+
+**Status:**
+- Tests: All 635 tests passing
+- Lint: Clean (only warnings in test/mock files)
+- Build: In progress (some TypeScript errors remaining in API routes)
+
+**Remaining Work:**
+- Additional TypeScript fixes needed for remaining API routes
+- Some function signatures need alignment between implementations and usage

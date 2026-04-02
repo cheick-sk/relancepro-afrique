@@ -41,6 +41,7 @@
     "e2e",
     "scripts",
     "playwright.config.ts",
-    "skills"
+    "skills",
+    "examples"
   ]
 }

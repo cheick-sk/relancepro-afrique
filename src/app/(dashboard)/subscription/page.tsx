@@ -15,24 +15,11 @@ import {
   Clock,
   Phone,
 } from "lucide-react";
-import { config, getFormattedPrice } from "@/lib/config";
+import { PRICING_PLANS, formatPrice } from "@/lib/pricing-plans";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import { useLanguage } from "@/lib/i18n/context";
 import { logger } from "@/lib/logger";
-
-// Type extension for session user
-declare module "next-auth" {
-  interface Session {
-    user?: {
-      name?: string | null;
-      email?: string | null;
-      image?: string | null;
-      subscriptionStatus?: string;
-      subscriptionPlan?: string;
-    };
-  }
-}
 
 export default function SubscriptionPage() {
   const { data: session, update } = useSession();
@@ -143,7 +130,7 @@ export default function SubscriptionPage() {
 
       {/* Pricing Plans */}
       <div className="grid gap-6 md:grid-cols-3">
-        {config.subscriptionPlans.map((plan) => (
+        {Object.values(PRICING_PLANS).map((plan) => (
           <Card
             key={plan.id}
             className={`relative ${plan.popular ? "border-orange-500 border-2" : ""}`}
@@ -163,25 +150,23 @@ export default function SubscriptionPage() {
                 {plan.name}
               </CardTitle>
               <CardDescription>
-                {locale === "fr" ? plan.description : plan.descriptionEn}
+                {plan.description}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <div className="mb-4">
                 <span className="text-3xl font-bold">
-                  {plan.id === "starter" && "50 000 FG"}
-                  {plan.id === "business" && "150 000 FG"}
-                  {plan.id === "enterprise" && "500 000 FG"}
+                  {formatPrice(plan.price.monthly, plan.currency)}
                 </span>
                 <span className="text-gray-500">/mois</span>
               </div>
-              {plan.clientsLimit > 0 && (
+              {plan.limits.clients > 0 && (
                 <p className="text-sm text-gray-500 mb-4">
-                  Jusqu'à {plan.clientsLimit} clients
+                  Jusqu'à {plan.limits.clients} clients
                 </p>
               )}
               <ul className="space-y-2">
-                {(locale === "fr" ? plan.features : plan.featuresEn).map((feature) => (
+                {plan.features.map((feature) => (
                   <li key={feature} className="flex items-center gap-2 text-sm text-gray-600">
                     <Check className="h-4 w-4 text-green-500 flex-shrink-0" />
                     {feature}

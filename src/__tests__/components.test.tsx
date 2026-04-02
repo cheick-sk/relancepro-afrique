@@ -1,4 +1,6 @@
 /**
+ * @jest-environment jsdom
+ * 
  * React Component Testing Example
  * Demonstrates testing with Testing Library
  */

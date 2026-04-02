@@ -68,7 +68,7 @@ import {
   LANGUAGE_LABELS,
   LANGUAGE_FLAGS,
 } from "@/lib/templates/types";
-import { TEMPLATE_VARIABLES, replaceVariables } from "@/lib/templates/variables";
+import { TEMPLATE_VARIABLES_ARRAY, replaceVariables } from "@/lib/templates/variables";
 import { toast } from "sonner";
 import { logger } from "@/lib/logger";
 
@@ -284,7 +284,7 @@ export default function TemplatesPage() {
 
   // Get preview text
   const getPreviewText = (body: string) => {
-    const preview = replaceVariables(body);
+    const preview = replaceVariables(body, {});
     return preview.substring(0, 100) + (preview.length > 100 ? "..." : "");
   };
 
@@ -342,14 +342,16 @@ export default function TemplatesPage() {
         </CardHeader>
         <CardContent className="py-2">
           <div className="flex flex-wrap gap-2">
-            {TEMPLATE_VARIABLES.slice(0, 10).map((v) => (
+            {TEMPLATE_VARIABLES_ARRAY.slice(0, 10).map((v) => (
               <Badge key={v.key} variant="secondary" className="bg-blue-100 dark:bg-blue-900 text-blue-700 dark:text-blue-300">
                 {`{${v.key}}`}
               </Badge>
             ))}
-            <Badge variant="outline" className="text-blue-600">
-              +{TEMPLATE_VARIABLES.length - 10} autres
-            </Badge>
+            {TEMPLATE_VARIABLES_ARRAY.length > 10 && (
+              <Badge variant="outline" className="text-blue-600">
+                +{TEMPLATE_VARIABLES_ARRAY.length - 10} autres
+              </Badge>
+            )}
           </div>
         </CardContent>
       </Card>

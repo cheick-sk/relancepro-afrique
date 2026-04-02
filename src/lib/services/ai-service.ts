@@ -19,13 +19,8 @@ export interface AIStrategy {
   messageTemplate: string;
 }
 
-export async function predictPaymentProbability(debtId: string): Promise<PaymentPrediction> {
-  return {
-    probability: 0.75,
-    expectedDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    confidence: 'medium',
-    factors: ['Historique de paiement régulier', 'Montant modéré'],
-  };
+export async function predictPaymentProbability(debtId: string): Promise<number> {
+  return 0.75;
 }
 
 export async function predictPaymentDate(debtId: string): Promise<Date | null> {
@@ -34,6 +29,21 @@ export async function predictPaymentDate(debtId: string): Promise<Date | null> {
 
 export function getPredictionFactors(debtId: string): string[] {
   return ['Historique client', 'Montant de la dette', 'Ancienneté'];
+}
+
+export function predictBestSendTime(clientId: string): Date {
+  const now = new Date();
+  now.setHours(10, 0, 0, 0); // 10 AM
+  return now;
+}
+
+export function generateAIReminder(debtId: string, tone: string): string {
+  const toneMessages: Record<string, string> = {
+    friendly: 'Bonjour, nous espérons que vous allez bien. Nous vous rappelons que votre facture est toujours en attente.',
+    formal: 'Madame, Monsieur, nous vous prions de régulariser votre situation dans les meilleurs délais.',
+    urgent: 'Dernier rappel : Votre facture est en retard critique. Veuillez régulariser immédiatement.'
+  };
+  return toneMessages[tone] || toneMessages.friendly;
 }
 
 export async function analyzeClientRisk(clientId: string): Promise<ClientRisk> {
@@ -51,16 +61,6 @@ export function getRiskMitigationSuggestions(clientId: string): string[] {
 
 export function suggestBestAction(debtId: string): string {
   return 'Envoyer une relance par SMS';
-}
-
-export function predictBestSendTime(clientId: string): Date {
-  const now = new Date();
-  now.setHours(10, 0, 0, 0); // 10 AM
-  return now;
-}
-
-export function generateAIReminder(debtId: string, tone: string): string {
-  return 'Bonjour, nous vous rappelons votre facture en attente.';
 }
 
 export async function generateCollectionStrategy(debtId: string): Promise<AIStrategy[]> {

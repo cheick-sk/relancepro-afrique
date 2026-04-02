@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     const period = searchParams.get('period') || 'week'; // day, week, month
 
     // Get user's data
-    const [clients, debts, reminders, insights] = await Promise.all([
+    const [clients, debts, reminders] = await Promise.all([
       db.client.findMany({
         where: { profileId: session.user.id },
         include: {
@@ -50,11 +50,6 @@ export async function GET(request: NextRequest) {
         },
         orderBy: { createdAt: 'desc' },
         take: 100
-      }),
-      db.aIInsight.findMany({
-        where: { profileId: session.user.id },
-        orderBy: { createdAt: 'desc' },
-        take: 20
       })
     ]);
 
@@ -88,9 +83,6 @@ export async function GET(request: NextRequest) {
       // Calculate trends
       const trends = await calculateTrends(debts, reminders, periodStart);
 
-      // Store new insights in database
-      await storeInsights(session.user.id, dashboardInsights.insights);
-
       return NextResponse.json({
         insights: dashboardInsights.insights,
         anomalies: recentAnomalies,
@@ -105,7 +97,6 @@ export async function GET(request: NextRequest) {
           paidAmount: totalPaid,
           recoveryRate: totalDebt > 0 ? ((totalPaid / totalDebt) * 100).toFixed(1) : 0
         },
-        existingInsights: insights,
         timestamp: new Date().toISOString()
       });
     }
@@ -300,16 +291,16 @@ async function detectRecentAnomalies(clients: any[], profileId: string) {
         communications: []
       };
 
-      const detection = await detectAnomalies(client.id, recentActivity);
+      const detection = await detectAnomalies(client.id);
       
-      if (detection.detected) {
-        for (const anomaly of detection.anomalies) {
+      if (detection.length > 0) {
+        for (const anomaly of detection) {
           anomalies.push({
             clientId: client.id,
             clientName: client.name,
             type: anomaly.type,
             description: anomaly.description,
-            severity: detection.severity,
+            severity: anomaly.severity,
             detectedAt: anomaly.detectedAt
           });
         }
@@ -447,22 +438,4 @@ async function calculateTrends(debts: any[], reminders: any[], periodStart: Date
       direction: overdueTrend > 2 ? 'up' : overdueTrend < 1 ? 'down' : 'stable'
     }
   };
-}
-
-async function storeInsights(profileId: string, insights: any[]) {
-  for (const insight of insights) {
-    try {
-      await db.aIInsight.create({
-        data: {
-          profileId,
-          type: insight.type,
-          title: insight.title,
-          description: insight.description,
-          severity: insight.severity
-        }
-      });
-    } catch (error) {
-      // Continue if storage fails
-    }
-  }
 }

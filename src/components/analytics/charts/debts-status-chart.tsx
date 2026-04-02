@@ -7,7 +7,6 @@ import {
   Cell,
   ResponsiveContainer,
   Tooltip,
-  Legend,
 } from "recharts";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PieSlice, CheckCircle, Clock, AlertCircle, XCircle } from "lucide-react";
@@ -42,6 +41,76 @@ const STATUS_ICONS: Record<string, typeof CheckCircle> = {
   "Annulée": XCircle,
 };
 
+// Move components outside of render to avoid recreation on each render
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: Array<{ payload: DebtsStatusData }>;
+  currency?: string;
+}
+
+const formatCurrencyValue = (value: number, currency: string = "GNF") => {
+  if (value >= 1000000) {
+    return `${(value / 1000000).toFixed(1)}M ${currency}`;
+  } else if (value >= 1000) {
+    return `${(value / 1000).toFixed(0)}k ${currency}`;
+  }
+  return `${value} ${currency}`;
+};
+
+function CustomTooltip({ active, payload, currency = "GNF" }: CustomTooltipProps) {
+  if (active && payload && payload.length) {
+    const item = payload[0].payload;
+    return (
+      <div className="bg-white dark:bg-gray-800 px-4 py-3 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700">
+        <p className="font-medium text-gray-900 dark:text-white mb-2">{item.status}</p>
+        <div className="space-y-1 text-sm">
+          <p className="text-gray-600 dark:text-gray-400">
+            <span className="font-medium">{item.count}</span> créance{item.count > 1 ? "s" : ""}
+          </p>
+          <p className="text-orange-600 font-medium">
+            {formatCurrencyValue(item.amount, currency)}
+          </p>
+          <p className="text-gray-500">
+            {item.percentage}% du total
+          </p>
+        </div>
+      </div>
+    );
+  }
+  return null;
+}
+
+interface CustomLabelProps {
+  cx: number;
+  cy: number;
+  midAngle: number;
+  innerRadius: number;
+  outerRadius: number;
+  percent: number;
+}
+
+function CustomLabel({ cx, cy, midAngle, innerRadius, outerRadius, percent }: CustomLabelProps) {
+  if (percent < 0.05) return null;
+
+  const RADIAN = Math.PI / 180;
+  const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
+  const x = cx + radius * Math.cos(-midAngle * RADIAN);
+  const y = cy + radius * Math.sin(-midAngle * RADIAN);
+
+  return (
+    <text
+      x={x}
+      y={y}
+      fill="white"
+      textAnchor="middle"
+      dominantBaseline="central"
+      className="text-xs font-medium"
+    >
+      {`${(percent * 100).toFixed(0)}%`}
+    </text>
+  );
+}
+
 export function DebtsStatusChart({
   data,
   loading,
@@ -71,59 +140,7 @@ export function DebtsStatusChart({
   const totalAmount = data.reduce((sum, item) => sum + item.amount, 0);
   const totalCount = data.reduce((sum, item) => sum + item.count, 0);
 
-  const formatCurrency = (value: number) => {
-    if (value >= 1000000) {
-      return `${(value / 1000000).toFixed(1)}M ${currency}`;
-    } else if (value >= 1000) {
-      return `${(value / 1000).toFixed(0)}k ${currency}`;
-    }
-    return `${value} ${currency}`;
-  };
-
-  const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const item = payload[0].payload;
-      return (
-        <div className="bg-white dark:bg-gray-800 px-4 py-3 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700">
-          <p className="font-medium text-gray-900 dark:text-white mb-2">{item.status}</p>
-          <div className="space-y-1 text-sm">
-            <p className="text-gray-600 dark:text-gray-400">
-              <span className="font-medium">{item.count}</span> créance{item.count > 1 ? "s" : ""}
-            </p>
-            <p className="text-orange-600 font-medium">
-              {formatCurrency(item.amount)}
-            </p>
-            <p className="text-gray-500">
-              {item.percentage}% du total
-            </p>
-          </div>
-        </div>
-      );
-    }
-    return null;
-  };
-
-  const CustomLabel = ({ cx, cy, midAngle, innerRadius, outerRadius, percent }: any) => {
-    if (percent < 0.05) return null;
-    
-    const RADIAN = Math.PI / 180;
-    const radius = innerRadius + (outerRadius - innerRadius) * 0.5;
-    const x = cx + radius * Math.cos(-midAngle * RADIAN);
-    const y = cy + radius * Math.sin(-midAngle * RADIAN);
-
-    return (
-      <text
-        x={x}
-        y={y}
-        fill="white"
-        textAnchor="middle"
-        dominantBaseline="central"
-        className="text-xs font-medium"
-      >
-        {`${(percent * 100).toFixed(0)}%`}
-      </text>
-    );
-  };
+  const formatCurrency = (value: number) => formatCurrencyValue(value, currency);
 
   return (
     <Card>

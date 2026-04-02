@@ -243,7 +243,7 @@ export default function TeamPage() {
             <Alert>
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
-                Votre plan actuel ({data.plan}) permet {getTeamLimit(data.plan) === -1 ? "un nombre illimité" : getTeamLimit(data.plan)} membre(s).
+                Votre plan actuel ({data?.plan || 'starter'}) permet {getTeamLimit(data?.plan || 'starter').maxMembers === -1 ? "un nombre illimité" : getTeamLimit(data?.plan || 'starter').maxMembers} membre(s).
               </AlertDescription>
             </Alert>
             <div className="space-y-2">

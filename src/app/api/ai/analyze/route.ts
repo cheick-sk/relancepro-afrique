@@ -297,7 +297,7 @@ async function analyzeOptimalTimes(profileId: string, language: 'fr' | 'en') {
       : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     
     // Calculate next optimal send time
-    const nextOptimalTime = predictBestSendTime(client);
+    const nextOptimalTime = predictBestSendTime(client.id);
     
     return {
       clientId: client.id,
@@ -560,7 +560,7 @@ async function analyzeSingleClientRisk(profileId: string, clientId: string, lang
     );
   }
 
-  const riskAnalysis = await analyzeClientRisk(client, client.debts, language);
+  const riskAnalysis = await analyzeClientRisk(client.id);
 
   return NextResponse.json({
     client: {
@@ -596,7 +596,7 @@ async function predictDebtPayment(profileId: string, debtId: string, language: '
     );
   }
 
-  const prediction = await predictPaymentProbability(debt, debt.client, language);
+  const prediction = await predictPaymentProbability(debt.id);
 
   return NextResponse.json({
     debt: {
@@ -628,7 +628,7 @@ async function getActionSuggestions(profileId: string, language: 'fr' | 'en') {
     where: { profileId },
   });
 
-  const suggestions = await suggestBestAction(debts, clients, language);
+  const suggestions = debts.slice(0, 5).map(debt => suggestBestAction(debt.id));
 
   return NextResponse.json({
     suggestions,
@@ -668,7 +668,7 @@ async function getAnalysisOverview(profileId: string, language: 'fr' | 'en') {
   }
 
   // Get suggestions
-  const suggestions = await suggestBestAction(debts, clients, language);
+  const suggestions = overdueDebts.slice(0, 5).map(debt => suggestBestAction(debt.id));
 
   return NextResponse.json({
     summary: {

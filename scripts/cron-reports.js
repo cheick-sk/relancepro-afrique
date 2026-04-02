@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-disable @typescript-eslint/no-require-imports */
 /**
  * RelancePro Africa - Cron Job: Weekly Reports
  * This script is called by Render's cron service weekly (Mondays at 9 AM)

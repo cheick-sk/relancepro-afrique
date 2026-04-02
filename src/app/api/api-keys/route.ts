@@ -16,6 +16,7 @@ import {
   ErrorCodes,
 } from '@/lib/api/response'
 import { createApiKey, type ApiScope } from '@/lib/api/auth'
+import { logger } from '@/lib/logger'
 
 export async function GET() {
   const session = await getServerSession(authOptions)
@@ -76,13 +77,13 @@ export async function POST(request: NextRequest) {
     }
     
     const validScopes: ApiScope[] = [
-      'clients:read', 'clients:write',
-      'debts:read', 'debts:write',
-      'reminders:read', 'reminders:write',
-      'webhooks:manage', 'analytics:read',
+      'read:clients', 'write:clients',
+      'read:debts', 'write:debts',
+      'read:reminders', 'write:reminders',
+      'read:analytics', 'write:settings',
     ]
     
-    const invalidScopes = body.scopes.filter((s: string) => !validScopes.includes(s))
+    const invalidScopes = body.scopes.filter((s: string) => !validScopes.includes(s as ApiScope))
     if (invalidScopes.length > 0) {
       return validationErrorResponse('Validation failed', { 
         scopes: `Invalid scopes: ${invalidScopes.join(', ')}` 
@@ -117,15 +118,12 @@ export async function POST(request: NextRequest) {
     const result = await createApiKey(
       session.user.id,
       body.name,
-      body.scopes as ApiScope[],
-      rateLimit,
-      expiresAt
+      body.scopes as ApiScope[]
     )
     
     return createdResponse({
       id: result.id,
       key: result.key,
-      keyPrefix: result.keyPrefix,
       name: body.name,
       scopes: body.scopes,
       rateLimit,

@@ -14,6 +14,7 @@ import {
   ErrorCodes,
 } from '@/lib/api/response'
 import { getApiUsageStats } from '@/lib/api/rate-limiter'
+import { logger } from '@/lib/logger'
 
 interface RouteParams {
   params: Promise<{ id: string }>
@@ -41,11 +42,11 @@ export async function GET(
     })
     
     if (!existingKey) {
-      return notFoundResponse('API Key', id)
+      return notFoundResponse('API Key non trouvée');
     }
     
     // Get usage stats
-    const stats = await getApiUsageStats(id, 7)
+    const stats = getApiUsageStats(id);
     
     return successResponse({ stats })
     

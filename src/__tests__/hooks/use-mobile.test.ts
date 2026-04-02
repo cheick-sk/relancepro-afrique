@@ -1,4 +1,6 @@
 /**
+ * @jest-environment jsdom
+ * 
  * Tests for useIsMobile hook in src/hooks/use-mobile.ts
  */
 

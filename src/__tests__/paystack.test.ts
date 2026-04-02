@@ -3,6 +3,7 @@
  * RelancePro Africa
  */
 
+/* eslint-disable @typescript-eslint/no-require-imports */
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
 
 // Mock fetch

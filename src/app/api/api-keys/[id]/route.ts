@@ -18,6 +18,7 @@ import {
   ErrorCodes,
 } from '@/lib/api/response'
 import { deleteApiKey, updateApiKeyScopes, type ApiScope } from '@/lib/api/auth'
+import { logger } from '@/lib/logger'
 
 interface RouteParams {
   params: Promise<{ id: string }>
@@ -57,7 +58,7 @@ export async function GET(
     })
     
     if (!key) {
-      return notFoundResponse('API Key', id)
+      return notFoundResponse('API Key non trouvée');
     }
     
     return successResponse({
@@ -93,7 +94,7 @@ export async function PATCH(
     })
     
     if (!existingKey) {
-      return notFoundResponse('API Key', id)
+      return notFoundResponse('API Key non trouvée');
     }
     
     const body = await request.json()
@@ -109,20 +110,20 @@ export async function PATCH(
     // Update scopes if provided
     if (body.scopes && Array.isArray(body.scopes)) {
       const validScopes: ApiScope[] = [
-        'clients:read', 'clients:write',
-        'debts:read', 'debts:write',
-        'reminders:read', 'reminders:write',
-        'webhooks:manage', 'analytics:read',
-      ]
+        'read:clients', 'write:clients',
+        'read:debts', 'write:debts',
+        'read:reminders', 'write:reminders',
+        'read:analytics', 'write:settings',
+      ];
       
-      const invalidScopes = body.scopes.filter((s: string) => !validScopes.includes(s))
+      const invalidScopes = body.scopes.filter((s: string) => !validScopes.includes(s as ApiScope))
       if (invalidScopes.length > 0) {
         return validationErrorResponse('Validation failed', { 
           scopes: `Invalid scopes: ${invalidScopes.join(', ')}` 
         })
       }
       
-      await updateApiKeyScopes(id, session.user.id, body.scopes as ApiScope[])
+      await updateApiKeyScopes(id, body.scopes as ApiScope[])
     }
     
     // Get updated key
@@ -166,13 +167,9 @@ export async function DELETE(
   const { id } = await params
   
   try {
-    const deleted = await deleteApiKey(id, session.user.id)
+    await deleteApiKey(id);
     
-    if (!deleted) {
-      return notFoundResponse('API Key', id)
-    }
-    
-    return noContentResponse()
+    return noContentResponse();
     
   } catch (error) {
     logger.error("api-keys-id", 'Error deleting API key:', error)

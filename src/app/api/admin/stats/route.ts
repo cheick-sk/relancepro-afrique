@@ -64,8 +64,8 @@ export async function GET(request: NextRequest) {
     // Utiliser le cache pour les stats admin (5 min TTL)
     const data = await cacheOrFetch(
       CacheKeys.adminStats(),
-      fetchStats,
-      CacheTTL.MEDIUM
+      CacheTTL.MEDIUM,
+      fetchStats
     );
 
     return NextResponse.json(data);

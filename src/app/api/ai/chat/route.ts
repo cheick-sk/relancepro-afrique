@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Get client context if provided
-    let clientContext = null;
+    let clientContext: Awaited<ReturnType<typeof db.client.findFirst>> = null;
     if (context?.clientId) {
       clientContext = await db.client.findFirst({
         where: {
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Get debt context if provided
-    let debtContext = null;
+    let debtContext: Awaited<ReturnType<typeof db.debt.findFirst>> = null;
     if (context?.debtId) {
       debtContext = await db.debt.findFirst({
         where: {
@@ -85,10 +85,10 @@ export async function POST(request: NextRequest) {
 
     // Update history
     history.push({ role: "user", content: message });
-    history.push({ role: "assistant", content: response.message });
+    history.push({ role: "assistant", content: response });
     chatHistories.set(session.user.id, history);
 
-    return NextResponse.json(response);
+    return NextResponse.json({ message: response });
   } catch (error) {
     logger.error("ai-chat", "AI chat error:", error);
     return NextResponse.json(

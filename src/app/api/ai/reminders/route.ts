@@ -68,55 +68,42 @@ export async function POST(request: NextRequest) {
 
       try {
         // Generate AI-powered reminder
-        const reminder = await generateAIReminder(
-          client,
-          debt,
-          reminderNumber,
-          undefined, // Let AI determine the best tone
-          language
-        );
+        const tone = reminderNumber === 1 ? 'friendly' : reminderNumber === 2 ? 'formal' : 'urgent';
+        const reminder = generateAIReminder(debt.id, tone);
 
         // Send based on available channels
         if (client.email) {
-          const result = await sendReminder(client, debt, profile, "email", {
-            subject: reminder.subject,
-            message: reminder.message,
-          });
+          const result = await sendReminder(client.email, reminder);
           results.push({
             debtId: debt.id,
-            success: result.email?.success || false,
+            success: result.success,
             type: "email",
-            error: result.email?.error,
+            error: result.success ? undefined : 'Failed to send email',
             reminder: {
-              subject: reminder.subject,
-              message: reminder.message,
-              tone: reminder.tone,
+              subject: `Rappel - ${debt.reference}`,
+              message: reminder,
+              tone: tone,
             },
           });
         }
 
-        if (client.phone && reminder.whatsappMessage) {
-          const result = await sendReminder(client, debt, profile, "whatsapp", {
-            message: reminder.whatsappMessage,
-          });
+        if (client.phone) {
+          const result = await sendReminder(client.phone, reminder);
           results.push({
             debtId: debt.id,
-            success: result.whatsapp?.success || false,
+            success: result.success,
             type: "whatsapp",
-            error: result.whatsapp?.error,
+            error: result.success ? undefined : 'Failed to send WhatsApp',
           });
         }
 
         // Update debt with reminder count and next reminder time
-        const nextReminder = predictBestSendTime(client);
+        const nextReminder = predictBestSendTime(client.id);
         
         // Optionally update payment probability
         let paymentProbability = debt.paymentProbability;
         try {
-          if (client) {
-            const prediction = await predictPaymentProbability(debt, client, language);
-            paymentProbability = prediction.probability;
-          }
+          paymentProbability = await predictPaymentProbability(debt.id);
         } catch {
           // Keep existing probability if prediction fails
         }
@@ -203,16 +190,11 @@ export async function GET(request: NextRequest) {
 
     // Generate AI reminder suggestions
     const reminderNumber = Math.min((debt.reminderCount + 1) as 1 | 2 | 3, 3);
-    const reminder = await generateAIReminder(
-      debt.client, 
-      debt, 
-      reminderNumber,
-      tone || undefined,
-      language
-    );
+    const selectedTone = tone || (reminderNumber === 1 ? 'friendly' : reminderNumber === 2 ? 'formal' : 'urgent');
+    const reminder = generateAIReminder(debt.id, selectedTone as string);
 
     // Get payment prediction
-    const prediction = await predictPaymentProbability(debt, debt.client, language);
+    const prediction = await predictPaymentProbability(debt.id);
 
     return NextResponse.json({
       debt: {
@@ -239,7 +221,7 @@ export async function GET(request: NextRequest) {
         email: !!debt.client.email,
         whatsapp: !!debt.client.phone,
       },
-      nextOptimalTime: predictBestSendTime(debt.client),
+      nextOptimalTime: predictBestSendTime(debt.client.id),
     });
   } catch (error) {
     logger.error("ai-reminders", "AI suggestions error:", error);

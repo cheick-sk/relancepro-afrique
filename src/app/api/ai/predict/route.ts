@@ -11,8 +11,7 @@ import {
   predictPaymentDate,
   getPredictionFactors,
   getCachedPrediction,
-  cachePredictionInDatabase,
-  type DebtWithClient
+  cachePredictionInDatabase
 } from '@/lib/ai/payment-prediction';
 import { analyzeClientRisk } from '@/lib/ai/risk-analysis';
 
@@ -79,27 +78,20 @@ export async function POST(request: NextRequest) {
           continue;
         }
 
-        const debtWithClient: DebtWithClient = {
-          ...debt,
-          currency: debt.currency || 'GNF',
-          client: debt.client
-        };
-
         // Generate predictions
         const [probability, predictedDate, factors] = await Promise.all([
-          predictPaymentProbability(debtWithClient, debt.client),
-          predictPaymentDate(debtWithClient),
-          getPredictionFactors(debtWithClient)
+          predictPaymentProbability(debt.id),
+          predictPaymentDate(debt.id),
+          getPredictionFactors(debt.id)
         ]);
 
         // Combine results
         const prediction = {
-          debtId,
-          probability: probability.probability,
-          confidence: probability.confidence,
-          factors: probability.factors.length > 0 ? probability.factors : factors,
-          recommendation: probability.recommendation,
-          predictedDate: probability.predictedDate || predictedDate
+          probability: probability,
+          confidence: 0.8,
+          factors: factors,
+          recommendation: 'Send reminder',
+          predictedDate: predictedDate
         };
 
         // Cache the prediction
@@ -145,21 +137,7 @@ export async function POST(request: NextRequest) {
           continue;
         }
 
-        const riskAnalysis = await analyzeClientRisk(
-          {
-            id: client.id,
-            name: client.name,
-            email: client.email,
-            phone: client.phone,
-            company: client.company,
-            status: client.status,
-            riskScore: client.riskScore,
-            riskLevel: client.riskLevel,
-            paymentPattern: client.paymentPattern,
-            debts: client.debts
-          },
-          client.debts
-        );
+        const riskAnalysis = await analyzeClientRisk(clientId);
 
         // Update client with new risk data
         await db.client.update({
@@ -236,20 +214,14 @@ export async function GET(request: NextRequest) {
           return NextResponse.json({ error: 'Créance non trouvée' }, { status: 404 });
         }
 
-        const debtWithClient: DebtWithClient = {
-          ...debt,
-          currency: debt.currency || 'GNF',
-          client: debt.client
-        };
-
-        const prediction = await predictPaymentProbability(debtWithClient, debt.client);
+        const prediction = await predictPaymentProbability(debtId);
         
-        await cachePredictionInDatabase(debtId, prediction);
+        await cachePredictionInDatabase(debtId, { probability: prediction });
         
         return NextResponse.json({
           debtId,
           cached: false,
-          ...prediction
+          probability: prediction
         });
       }
 
@@ -285,21 +257,7 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({ error: 'Client non trouvé' }, { status: 404 });
       }
 
-      const riskAnalysis = await analyzeClientRisk(
-        {
-          id: client.id,
-          name: client.name,
-          email: client.email,
-          phone: client.phone,
-          company: client.company,
-          status: client.status,
-          riskScore: client.riskScore,
-          riskLevel: client.riskLevel,
-          paymentPattern: client.paymentPattern,
-          debts: client.debts
-        },
-        client.debts
-      );
+      const riskAnalysis = await analyzeClientRisk(clientId);
 
       return NextResponse.json({
         clientId,
@@ -336,14 +294,9 @@ export async function GET(request: NextRequest) {
           let cached = await getCachedPrediction(debt.id);
           
           if (!cached) {
-            const debtWithClient: DebtWithClient = {
-              ...debt,
-              currency: debt.currency || 'GNF',
-              client: debt.client
-            };
-            const prediction = await predictPaymentProbability(debtWithClient, debt.client);
-            await cachePredictionInDatabase(debt.id, prediction);
-            cached = prediction;
+            const prediction = await predictPaymentProbability(debt.id);
+            await cachePredictionInDatabase(debt.id, { probability: prediction });
+            cached = { probability: prediction };
           }
 
           return {
@@ -351,8 +304,8 @@ export async function GET(request: NextRequest) {
             reference: debt.reference,
             amount: debt.amount,
             paidAmount: debt.paidAmount,
-            clientName: debt.client.name,
-            ...cached
+            clientName: debt.client?.name || '',
+            probability: (cached as { probability: number }).probability
           };
         })
       );

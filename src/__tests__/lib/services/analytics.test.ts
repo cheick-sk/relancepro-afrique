@@ -2,10 +2,24 @@
  * Tests for analytics service in src/lib/services/analytics.ts
  */
 
-import { PrismaClient } from '@prisma/client';
+import { jest, describe, it, expect, beforeEach } from '@jest/globals';
 
-// Get the mocked PrismaClient
-const prisma = new PrismaClient();
+// Mock the db module first
+const mockDb = {
+  debt: {
+    findMany: jest.fn(),
+  },
+  reminder: {
+    findMany: jest.fn(),
+  },
+  client: {
+    findMany: jest.fn(),
+  },
+};
+
+jest.mock('@/lib/db', () => ({
+  db: mockDb,
+}));
 
 // Import after mocking
 import {
@@ -27,9 +41,9 @@ describe('getDashboardStats', () => {
   });
 
   it('should return dashboard statistics', async () => {
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue([]);
-    (prisma.reminder.findMany as jest.Mock).mockResolvedValue([]);
-    (prisma.client.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.debt.findMany.mockResolvedValue([]);
+    mockDb.reminder.findMany.mockResolvedValue([]);
+    mockDb.client.findMany.mockResolvedValue([]);
 
     const result = await getDashboardStats(profileId);
 
@@ -46,13 +60,13 @@ describe('getDashboardStats', () => {
 
   it('should calculate totals correctly', async () => {
     const mockDebts = [
-      { amount: 1000, paidAmount: 500, status: 'partial', dueDate: new Date(), paymentProbability: 80 },
-      { amount: 2000, paidAmount: 2000, status: 'paid', dueDate: new Date(), paymentProbability: 100 },
+      { amount: 1000, paidAmount: 500, status: 'partial', dueDate: new Date(), paymentProbability: 80, client: { id: '1' } },
+      { amount: 2000, paidAmount: 2000, status: 'paid', dueDate: new Date(), paymentProbability: 100, client: { id: '2' } },
     ];
 
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue(mockDebts);
-    (prisma.reminder.findMany as jest.Mock).mockResolvedValue([{ id: '1' }]);
-    (prisma.client.findMany as jest.Mock).mockResolvedValue([{ id: '1' }, { id: '2' }]);
+    mockDb.debt.findMany.mockResolvedValue(mockDebts);
+    mockDb.reminder.findMany.mockResolvedValue([{ id: '1' }]);
+    mockDb.client.findMany.mockResolvedValue([{ id: '1' }, { id: '2' }]);
 
     const result = await getDashboardStats(profileId);
 
@@ -64,9 +78,9 @@ describe('getDashboardStats', () => {
   });
 
   it('should handle empty data', async () => {
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue([]);
-    (prisma.reminder.findMany as jest.Mock).mockResolvedValue([]);
-    (prisma.client.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.debt.findMany.mockResolvedValue([]);
+    mockDb.reminder.findMany.mockResolvedValue([]);
+    mockDb.client.findMany.mockResolvedValue([]);
 
     const result = await getDashboardStats(profileId);
 
@@ -80,12 +94,12 @@ describe('getDashboardStats', () => {
     pastDate.setDate(pastDate.getDate() - 10); // 10 days ago
 
     const mockDebts = [
-      { amount: 1000, paidAmount: 0, status: 'pending', dueDate: pastDate, paymentProbability: null },
+      { amount: 1000, paidAmount: 0, status: 'pending', dueDate: pastDate, paymentProbability: null, client: { id: '1' } },
     ];
 
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue(mockDebts);
-    (prisma.reminder.findMany as jest.Mock).mockResolvedValue([]);
-    (prisma.client.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.debt.findMany.mockResolvedValue(mockDebts);
+    mockDb.reminder.findMany.mockResolvedValue([]);
+    mockDb.client.findMany.mockResolvedValue([]);
 
     const result = await getDashboardStats(profileId);
 
@@ -94,13 +108,13 @@ describe('getDashboardStats', () => {
 
   it('should calculate average payment probability', async () => {
     const mockDebts = [
-      { amount: 1000, paidAmount: 0, status: 'pending', dueDate: new Date(), paymentProbability: 80 },
-      { amount: 1000, paidAmount: 0, status: 'pending', dueDate: new Date(), paymentProbability: 60 },
+      { amount: 1000, paidAmount: 0, status: 'pending', dueDate: new Date(), paymentProbability: 80, client: { id: '1' } },
+      { amount: 1000, paidAmount: 0, status: 'pending', dueDate: new Date(), paymentProbability: 60, client: { id: '2' } },
     ];
 
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue(mockDebts);
-    (prisma.reminder.findMany as jest.Mock).mockResolvedValue([]);
-    (prisma.client.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.debt.findMany.mockResolvedValue(mockDebts);
+    mockDb.reminder.findMany.mockResolvedValue([]);
+    mockDb.client.findMany.mockResolvedValue([]);
 
     const result = await getDashboardStats(profileId);
 
@@ -114,7 +128,7 @@ describe('getCollectionRate', () => {
   });
 
   it('should return collection rate data', async () => {
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.debt.findMany.mockResolvedValue([]);
 
     const result = await getCollectionRate(profileId);
 
@@ -122,7 +136,7 @@ describe('getCollectionRate', () => {
   });
 
   it('should return data for specified number of months', async () => {
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.debt.findMany.mockResolvedValue([]);
 
     const result = await getCollectionRate(profileId, 6);
 
@@ -130,7 +144,7 @@ describe('getCollectionRate', () => {
   });
 
   it('should default to 12 months', async () => {
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.debt.findMany.mockResolvedValue([]);
 
     const result = await getCollectionRate(profileId);
 
@@ -150,7 +164,7 @@ describe('getCollectionRate', () => {
       },
     ];
 
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue(mockDebts);
+    mockDb.debt.findMany.mockResolvedValue(mockDebts);
 
     const result = await getCollectionRate(profileId, 1);
 
@@ -167,7 +181,7 @@ describe('getDebtAging', () => {
   });
 
   it('should return debt aging buckets', async () => {
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.debt.findMany.mockResolvedValue([]);
 
     const result = await getDebtAging(profileId);
 
@@ -179,10 +193,10 @@ describe('getDebtAging', () => {
     const recentDue = new Date(now.getTime() - 15 * 24 * 60 * 60 * 1000); // 15 days ago
 
     const mockDebts = [
-      { amount: 1000, paidAmount: 0, dueDate: recentDue }, // 0-30 days
+      { amount: 1000, paidAmount: 0, dueDate: recentDue },
     ];
 
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue(mockDebts);
+    mockDb.debt.findMany.mockResolvedValue(mockDebts);
 
     const result = await getDebtAging(profileId);
 
@@ -192,11 +206,11 @@ describe('getDebtAging', () => {
   });
 
   it('should exclude paid and cancelled debts', async () => {
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.debt.findMany.mockResolvedValue([]);
 
     await getDebtAging(profileId);
 
-    expect(prisma.debt.findMany).toHaveBeenCalledWith(
+    expect(mockDb.debt.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           status: { notIn: ['paid', 'cancelled'] },
@@ -212,7 +226,7 @@ describe('getDebtAging', () => {
       { amount: 500, paidAmount: 0, dueDate: new Date(now.getTime() - 45 * 24 * 60 * 60 * 1000) },
     ];
 
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue(mockDebts);
+    mockDb.debt.findMany.mockResolvedValue(mockDebts);
 
     const result = await getDebtAging(profileId);
 
@@ -227,7 +241,7 @@ describe('getClientRiskDistribution', () => {
   });
 
   it('should return risk distribution data', async () => {
-    (prisma.client.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.client.findMany.mockResolvedValue([]);
 
     const result = await getClientRiskDistribution(profileId);
 
@@ -241,7 +255,7 @@ describe('getClientRiskDistribution', () => {
       { id: '3', riskLevel: 'low', debts: [] },
     ];
 
-    (prisma.client.findMany as jest.Mock).mockResolvedValue(mockClients);
+    mockDb.client.findMany.mockResolvedValue(mockClients);
 
     const result = await getClientRiskDistribution(profileId);
 
@@ -254,7 +268,7 @@ describe('getClientRiskDistribution', () => {
       { id: '1', riskLevel: null, debts: [] },
     ];
 
-    (prisma.client.findMany as jest.Mock).mockResolvedValue(mockClients);
+    mockDb.client.findMany.mockResolvedValue(mockClients);
 
     const result = await getClientRiskDistribution(profileId);
 
@@ -274,12 +288,12 @@ describe('getClientRiskDistribution', () => {
       },
     ];
 
-    (prisma.client.findMany as jest.Mock).mockResolvedValue(mockClients);
+    mockDb.client.findMany.mockResolvedValue(mockClients);
 
     const result = await getClientRiskDistribution(profileId);
 
     const highRisk = result.find((r) => r.level === 'Élevé');
-    expect(highRisk?.amount).toBe(1300); // (1000-200) + (500-0)
+    expect(highRisk?.amount).toBe(1300);
   });
 });
 
@@ -289,7 +303,7 @@ describe('getReminderEffectiveness', () => {
   });
 
   it('should return reminder effectiveness data', async () => {
-    (prisma.reminder.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.reminder.findMany.mockResolvedValue([]);
 
     const result = await getReminderEffectiveness(profileId);
 
@@ -303,7 +317,7 @@ describe('getReminderEffectiveness', () => {
       { type: 'whatsapp', status: 'opened', responseReceived: true },
     ];
 
-    (prisma.reminder.findMany as jest.Mock).mockResolvedValue(mockReminders);
+    mockDb.reminder.findMany.mockResolvedValue(mockReminders);
 
     const result = await getReminderEffectiveness(profileId);
 
@@ -317,7 +331,7 @@ describe('getReminderEffectiveness', () => {
   });
 
   it('should handle empty reminders', async () => {
-    (prisma.reminder.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.reminder.findMany.mockResolvedValue([]);
 
     const result = await getReminderEffectiveness(profileId);
 
@@ -336,8 +350,8 @@ describe('getMonthlyTrends', () => {
   });
 
   it('should return monthly trends data', async () => {
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue([]);
-    (prisma.reminder.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.debt.findMany.mockResolvedValue([]);
+    mockDb.reminder.findMany.mockResolvedValue([]);
 
     const result = await getMonthlyTrends(profileId);
 
@@ -345,8 +359,8 @@ describe('getMonthlyTrends', () => {
   });
 
   it('should return data for specified number of months', async () => {
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue([]);
-    (prisma.reminder.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.debt.findMany.mockResolvedValue([]);
+    mockDb.reminder.findMany.mockResolvedValue([]);
 
     const result = await getMonthlyTrends(profileId, 6);
 
@@ -354,8 +368,8 @@ describe('getMonthlyTrends', () => {
   });
 
   it('should include all required fields', async () => {
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue([]);
-    (prisma.reminder.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.debt.findMany.mockResolvedValue([]);
+    mockDb.reminder.findMany.mockResolvedValue([]);
 
     const result = await getMonthlyTrends(profileId, 1);
 
@@ -374,7 +388,7 @@ describe('getTopDebtors', () => {
   });
 
   it('should return top debtors', async () => {
-    (prisma.client.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.client.findMany.mockResolvedValue([]);
 
     const result = await getTopDebtors(profileId);
 
@@ -390,7 +404,7 @@ describe('getTopDebtors', () => {
       debts: [{ amount: 1000 * (20 - i), paidAmount: 0 }],
     }));
 
-    (prisma.client.findMany as jest.Mock).mockResolvedValue(mockClients);
+    mockDb.client.findMany.mockResolvedValue(mockClients);
 
     const result = await getTopDebtors(profileId, 5);
 
@@ -415,7 +429,7 @@ describe('getTopDebtors', () => {
       },
     ];
 
-    (prisma.client.findMany as jest.Mock).mockResolvedValue(mockClients);
+    mockDb.client.findMany.mockResolvedValue(mockClients);
 
     const result = await getTopDebtors(profileId);
 
@@ -440,7 +454,7 @@ describe('getTopDebtors', () => {
       },
     ];
 
-    (prisma.client.findMany as jest.Mock).mockResolvedValue(mockClients);
+    mockDb.client.findMany.mockResolvedValue(mockClients);
 
     const result = await getTopDebtors(profileId);
 
@@ -454,7 +468,7 @@ describe('getLast7DaysTrend', () => {
   });
 
   it('should return 7 days of data', async () => {
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.debt.findMany.mockResolvedValue([]);
 
     const result = await getLast7DaysTrend(profileId);
 
@@ -462,7 +476,7 @@ describe('getLast7DaysTrend', () => {
   });
 
   it('should include date and amount for each day', async () => {
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue([]);
+    mockDb.debt.findMany.mockResolvedValue([]);
 
     const result = await getLast7DaysTrend(profileId);
 
@@ -479,7 +493,7 @@ describe('getLast7DaysTrend', () => {
       { paidAmount: 200, paidDate: now },
     ];
 
-    (prisma.debt.findMany as jest.Mock).mockResolvedValue(mockDebts);
+    mockDb.debt.findMany.mockResolvedValue(mockDebts);
 
     const result = await getLast7DaysTrend(profileId);
 
@@ -490,7 +504,7 @@ describe('getLast7DaysTrend', () => {
   it('should only include paid debts', async () => {
     await getLast7DaysTrend(profileId);
 
-    expect(prisma.debt.findMany).toHaveBeenCalledWith(
+    expect(mockDb.debt.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           status: 'paid',

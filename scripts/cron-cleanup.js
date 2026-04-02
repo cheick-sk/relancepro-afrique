@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+/* eslint-disable @typescript-eslint/no-require-imports */
 /**
  * RelancePro Africa - Cron Job: Cleanup
  * This script is called by Render's cron service daily at 3 AM

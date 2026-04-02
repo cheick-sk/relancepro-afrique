@@ -5,6 +5,7 @@ export const CacheKeys = {
   CLIENTS: (userId: string) => `clients:${userId}`,
   DEBTS: (userId: string) => `debts:${userId}`,
   SETTINGS: (userId: string) => `settings:${userId}`,
+  adminStats: () => 'admin:stats',
 };
 
 export const CacheTTL = {

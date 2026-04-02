@@ -192,6 +192,7 @@ export async function POST(request: NextRequest) {
 
       default:
         logger.debug('PAYSTACK', `Unhandled event: ${event.event}`);
+    }
 
     // Toujours retourner 200 pour confirmer la réception
     return NextResponse.json({ received: true });

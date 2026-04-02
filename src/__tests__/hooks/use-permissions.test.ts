@@ -1,12 +1,16 @@
 /**
+ * @jest-environment jsdom
+ * 
  * Tests for usePermissions hook in src/hooks/use-permissions.ts
  */
 
+import { jest, describe, it, expect, beforeEach } from '@jest/globals';
 import { renderHook, waitFor, act } from '@testing-library/react';
 import { usePermissions } from '@/hooks/use-permissions';
 
-// Mock fetch
-const mockFetch = global.fetch as jest.Mock;
+// Mock fetch globally
+const mockFetch = jest.fn();
+global.fetch = mockFetch;
 
 describe('usePermissions', () => {
   beforeEach(() => {

@@ -1,4 +1,6 @@
 /**
+ * @jest-environment jsdom
+ * 
  * Tests for useToast hook in src/hooks/use-toast.ts
  */
 
